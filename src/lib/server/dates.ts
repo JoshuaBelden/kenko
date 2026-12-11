@@ -94,10 +94,12 @@ export function startOfDayTz(dateStr: string, tz: string): Date {
 /**
  * End of day (23:59:59.999) for a given YYYY-MM-DD in the specified
  * timezone, returned as a UTC Date suitable for MongoDB queries.
+ * One millisecond before the next day starts: on a DST change the day
+ * is 23 or 25 hours long, not 24.
  */
 export function endOfDayTz(dateStr: string, tz: string): Date {
-  const start = startOfDayTz(dateStr, tz)
-  return new Date(start.getTime() + 24 * 60 * 60 * 1000 - 1)
+  const nextStart = startOfDayTz(addDaysStr(dateStr, 1), tz)
+  return new Date(nextStart.getTime() - 1)
 }
 
 /**
@@ -148,6 +150,7 @@ export function startOfWeekTz(date: Date, tz: string): Date {
  */
 export function endOfWeekTz(date: Date, tz: string): Date {
   const weekStart = startOfWeekTz(date, tz)
-  // Sunday end = Monday start + 7 days - 1ms
-  return new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000 - 1)
+  // Sunday end = next Monday's start - 1ms (a week with a DST change
+  // is 167 or 169 hours long)
+  return endOfDayTz(addDaysStr(dateStrTz(weekStart, tz), 6), tz)
 }
